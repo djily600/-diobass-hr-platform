@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Module Import | Espace Diobass</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,900;1,400&family=Barlow+Condensed:wght@300;400;600;700;900&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════
+   VARIABLES — identiques à l'index
+════════════════════════════════════════ */
+:root{
+  --ink:#08090E;
+  --paper:#F5F0E8;
+  --blood:#B8111A;
+  --ember:#E8420A;
+  --gold:#C9971A;
+  --copper:#A0522D;
+  --ash:#1A1B22;
+  --smoke:#2C2D38;
+  --fog:#8A8BA0;
+  --ghost:#D8D4C8;
+}
+
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--ink);
+  color:var(--paper);
+  font-family:'Barlow Condensed',sans-serif;
+  overflow-x:hidden;
+  cursor:none;
+  min-height:100vh;
+}
+
+/* ════ CURSOR ════ */
+.cursor{position:fixed;width:16px;height:16px;border:1.5px solid var(--blood);border-radius:0;pointer-events:none;z-index:10000;transition:width .2s,height .2s,background .2s,border-radius .2s;mix-blend-mode:difference;}
+.cursor-dot{position:fixed;width:4px;height:4px;background:var(--ember);border-radius:50%;pointer-events:none;z-index:10001;}
+body:has(a:hover) .cursor,body:has(button:hover) .cursor,body:has(.upload-zone:hover) .cursor{width:48px;height:48px;background:rgba(184,17,26,.12);border-color:var(--ember);border-radius:50%;}
+
+/* ════ GRAIN ════ */
+.grain{position:fixed;inset:0;z-index:9997;pointer-events:none;opacity:.025;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='g'%3E%3CfeTurbulence baseFrequency='.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");}
+
+/* ════ CANVAS ════ */
+#bg{position:fixed;inset:0;z-index:0;opacity:.6}
+
+/* ════ SCAN LINE ════ */
+.scan-line{position:fixed;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--blood),transparent);animation:scanV 6s linear infinite;opacity:.25;z-index:1;pointer-events:none;}
+@keyframes scanV{0%{top:98px;opacity:0}5%{opacity:.25}95%{opacity:.25}100%{top:100%;opacity:0}}
+
+/* ════ TOPBAR ════ */
+.topbar{position:fixed;top:0;left:0;right:0;height:26px;background:var(--blood);display:flex;align-items:center;justify-content:space-between;padding:0 52px;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.18em;color:rgba(245,240,232,.7);z-index:999;}
+.topbar-live{display:flex;align-items:center;gap:6px;color:var(--paper);font-weight:700;}
+.live-dot{width:5px;height:5px;border-radius:50%;background:#4ADE80;box-shadow:0 0 8px #4ADE80;animation:pulse-live 1.5s infinite;}
+@keyframes pulse-live{0%,100%{opacity:1;box-shadow:0 0 8px #4ADE80}50%{opacity:.4;box-shadow:none}}
+.topbar-right{display:flex;align-items:center;gap:20px;color:rgba(245,240,232,.5);}
+
+/* ════ HEADER ════ */
+header{position:fixed;top:26px;left:0;right:0;height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 52px;z-index:998;background:rgba(8,9,14,.92);backdrop-filter:blur(24px);border-bottom:1px solid rgba(245,240,232,.06);}
+.logo-area{display:flex;align-items:center;gap:14px}
+.logo-area img{height:40px}
+.logo-main{font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:900;letter-spacing:.12em;color:var(--paper);text-transform:uppercase;}
+.logo-sub{font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:.2em;color:var(--blood);text-transform:uppercase;}
+.hdr-nav{display:flex;align-items:center;gap:40px}
+.hdr-nav a{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--fog);text-decoration:none;transition:.25s;}
+.hdr-nav a:hover{color:var(--paper)}
+.hdr-cta{display:flex;align-items:center;gap:10px;padding:8px 22px;background:transparent;border:1px solid var(--blood);color:var(--paper);font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;transition:.3s;position:relative;overflow:hidden;}
+.hdr-cta::before{content:'';position:absolute;inset:0;background:var(--blood);transform:translateX(-101%);transition:.3s cubic-bezier(.77,0,.18,1);}
+.hdr-cta span{position:relative;z-index:1}
+.hdr-cta:hover::before{transform:translateX(0)}
+
+/* ════════════════════════════════════════
+   LAYOUT PRINCIPAL — SPLIT COMME L'INDEX
+════════════════════════════════════════ */
+.page{
+  position:relative;z-index:2;
+  padding-top:98px;
+  min-height:100vh;
+  display:grid;
+  grid-template-columns:58% 42%;
+  grid-template-rows:auto 1fr;
+}
+
+/* Bande rouge verticale gauche — identique à l'index */
+.page::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,var(--blood),var(--ember),var(--gold),transparent);z-index:1;}
+
+/* ════ PAGE HEADER — pleine largeur ════ */
+.page-header{
+  grid-column:1/-1;
+  padding:60px 72px 40px;
+  display:grid;
+  grid-template-columns:58% 42%;
+  gap:0;
+  border-bottom:1px solid rgba(245,240,232,.07);
+  position:relative;
+  overflow:hidden;
+}
+
+/* Texte fantôme en fond */
+.page-header::after{
+  content:'IMPORT';
+  position:absolute;right:-20px;top:50%;transform:translateY(-50%);
+  font-family:'Playfair Display',serif;
+  font-size:180px;font-weight:900;font-style:italic;
+  color:rgba(245,240,232,.018);
+  pointer-events:none;letter-spacing:-.04em;
+  white-space:nowrap;
+}
+
+.ph-left{
+  opacity:0;animation:fadeUp .6s .1s forwards;
+}
+.ph-kicker{display:flex;align-items:center;gap:12px;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.22em;color:var(--blood);text-transform:uppercase;margin-bottom:20px;}
+.ph-kicker-line{width:36px;height:1px;background:var(--blood)}
+.ph-kicker-id{padding:2px 8px;background:rgba(184,17,26,.12);border:1px solid rgba(184,17,26,.3);color:var(--ember);}
+.ph-title{font-family:'Playfair Display',serif;font-size:clamp(52px,7vw,88px);font-weight:900;line-height:.92;letter-spacing:-.02em;}
+.ph-title .t-normal{color:var(--paper)}
+.ph-title .t-italic{font-style:italic;color:transparent;-webkit-text-stroke:1px var(--gold);}
+.ph-divider{width:60px;height:2px;background:linear-gradient(90deg,var(--blood),var(--ember));margin:24px 0;animation:expandW .6s .4s both}
+@keyframes expandW{from{width:0;opacity:0}to{width:60px;opacity:1}}
+.ph-desc{font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:300;letter-spacing:.04em;color:var(--fog);line-height:1.6;max-width:400px;}
+.ph-desc strong{color:var(--paper);font-weight:600}
+
+.ph-right{
+  padding-left:48px;
+  display:flex;flex-direction:column;justify-content:flex-end;
+  opacity:0;animation:fadeLeft .6s .3s forwards;
+}
+
+/* Barre de progression — style index */
+.step-progress-label{font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:.2em;color:var(--fog);text-transform:uppercase;margin-bottom:16px;}
+.steps-bar{display:flex;align-items:center;gap:0;}
+.sb-item{display:flex;align-items:center;gap:10px;}
+.sb-num{width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;transition:.3s;}
+.sb-active .sb-num{background:var(--blood);color:var(--paper);}
+.sb-done .sb-num{background:rgba(74,222,128,.15);color:#4ADE80;border:1px solid rgba(74,222,128,.25);}
+.sb-pending .sb-num{background:transparent;color:var(--fog);border:1px solid rgba(138,139,160,.2);}
+.sb-lbl{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;}
+.sb-active .sb-lbl{color:var(--paper)}
+.sb-pending .sb-lbl{color:var(--fog)}
+.sb-connector{width:48px;height:1px;background:rgba(245,240,232,.08);margin:0 10px;}
+
+/* Métriques rapides */
+.ph-metrics{display:flex;gap:0;margin-top:32px;border-top:1px solid rgba(245,240,232,.07);padding-top:24px;}
+.pm-item{flex:1;padding-right:24px;border-right:1px solid rgba(245,240,232,.07);margin-right:24px;}
+.pm-item:last-child{border-right:none}
+.pm-val{font-family:'Playfair Display',serif;font-size:28px;font-weight:900;color:var(--paper);line-height:1;}
+.pm-val em{font-style:normal;color:var(--blood);font-size:.65em}
+.pm-lbl{font-family:'JetBrains Mono',monospace;font-size:7.5px;letter-spacing:.16em;color:var(--fog);text-transform:uppercase;margin-top:4px;}
+
+/* ════ LEFT ZONE — FORMULAIRE ════ */
+.form-zone{
+  padding:48px 72px 80px;
+  display:flex;flex-direction:column;
+  gap:20px;
+  position:relative;
+}
+
+/* Ligne scan dans la zone form */
+.form-scan{position:absolute;left:72px;right:0;height:1px;background:linear-gradient(90deg,var(--blood),transparent);animation:scan 5s linear infinite;opacity:.5;}
+@keyframes scan{0%{top:48px;opacity:0}5%{opacity:.5}95%{opacity:.5}100%{top:calc(100% - 80px);opacity:0}}
+
+/* ════ CARD ════ */
+.card{
+  background:rgba(26,27,34,.85);
+  border:1px solid rgba(245,240,232,.07);
+  backdrop-filter:blur(16px);
+  position:relative;overflow:hidden;
+  transition:.35s;
+  opacity:0;
+}
+.card:nth-child(1){animation:fadeUp .6s .35s forwards}
+.card:nth-child(2){animation:fadeUp .6s .5s forwards}
+.card:nth-child(3){animation:fadeUp .6s .65s forwards}
+
+/* Ligne accent top au hover */
+.card::after{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,var(--blood),var(--ember),transparent);transform:scaleX(0);transform-origin:left;transition:.4s cubic-bezier(.77,0,.18,1);}
+.card:hover::after{transform:scaleX(1)}
+
+/* Coin décoratif */
+.card::before{content:'';position:absolute;top:0;right:0;width:0;height:0;border-left:20px solid transparent;border-top:20px solid rgba(184,17,26,.15);transition:.3s;}
+.card:hover::before{border-top-color:rgba(184,17,26,.3);}
+
+.card-inner{padding:28px 32px;}
+.card-head{display:flex;align-items:center;gap:12px;margin-bottom:24px;}
+.card-ico{width:40px;height:40px;background:rgba(184,17,26,.1);border:1px solid rgba(184,17,26,.2);display:flex;align-items:center;justify-content:center;font-size:18px;transition:.3s;}
+.card:hover .card-ico{background:rgba(184,17,26,.18);border-color:rgba(184,17,26,.4);}
+.card-title{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.2em;color:var(--gold);text-transform:uppercase;}
+.card-sub{font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:300;color:var(--fog);margin-top:2px;letter-spacing:.03em;}
+
+/* ════ SELECTS ════ */
+.select-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.field-wrap{display:flex;flex-direction:column;gap:7px;}
+.field-label{font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:.2em;color:var(--fog);text-transform:uppercase;}
+.field-select{
+  background:rgba(8,9,14,.9);color:var(--paper);
+  border:1px solid rgba(245,240,232,.1);
+  padding:13px 40px 13px 16px;
+  font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:600;letter-spacing:.04em;
+  appearance:none;cursor:pointer;transition:.3s;outline:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238A8BA0' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;
+}
+.field-select:focus{border-color:var(--blood);box-shadow:0 0 0 3px rgba(184,17,26,.1);}
+.field-select option{background:#1A1B22}
+
+/* Critères strip */
+.criteria-strip{
+  margin-top:14px;padding:14px 16px;
+  background:rgba(184,17,26,.05);
+  border-left:2px solid var(--blood);
+  display:flex;align-items:flex-start;gap:12px;
+  transition:.3s;
+}
+.criteria-strip:hover{background:rgba(184,17,26,.08);}
+.cs-icon{font-size:14px;flex-shrink:0;margin-top:1px;}
+.cs-body{font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:.12em;color:var(--fog);line-height:1.8;}
+.cs-body strong{color:var(--ember);display:block;letter-spacing:.16em;margin-bottom:3px;font-size:8.5px;}
+
+/* ════ UPLOAD ZONE ════ */
+.upload-zone{
+  border:1px solid rgba(245,240,232,.08);
+  padding:48px 28px;text-align:center;cursor:pointer;
+  transition:.4s;position:relative;background:rgba(8,9,14,.5);overflow:hidden;
+}
+/* 4 coins décoratifs */
+.upload-zone .c{position:absolute;width:18px;height:18px;border-color:rgba(184,17,26,.4);border-style:solid;transition:.4s;}
+.upload-zone .c-tl{top:10px;left:10px;border-width:1px 0 0 1px}
+.upload-zone .c-tr{top:10px;right:10px;border-width:1px 1px 0 0}
+.upload-zone .c-bl{bottom:10px;left:10px;border-width:0 0 1px 1px}
+.upload-zone .c-br{bottom:10px;right:10px;border-width:0 1px 1px 0}
+.upload-zone:hover{background:rgba(184,17,26,.04);border-color:rgba(184,17,26,.25);}
+.upload-zone:hover .c{width:26px;height:26px;border-color:var(--blood);}
+.upload-zone.dragover{background:rgba(201,151,26,.04);border-color:rgba(201,151,26,.4);}
+.upload-zone.dragover .c{border-color:var(--gold);}
+
+/* Cercle pulsant */
+.upload-pulse{
+  width:80px;height:80px;border:1px solid rgba(184,17,26,.25);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;margin:0 auto 24px;
+  position:relative;font-size:32px;transition:.4s;
+}
+.upload-pulse::before,.upload-pulse::after{
+  content:'';position:absolute;inset:-10px;border-radius:50%;
+  border:1px solid rgba(184,17,26,.12);
+  animation:pulseRing 2.5s ease-out infinite;
+}
+.upload-pulse::after{animation-delay:1.25s}
+@keyframes pulseRing{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.45);opacity:0}}
+.upload-zone:hover .upload-pulse{border-color:rgba(184,17,26,.5);background:rgba(184,17,26,.06);}
+
+.upload-main{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:700;letter-spacing:.06em;color:var(--paper);margin-bottom:6px;}
+.upload-main span{color:var(--blood)}
+.upload-hint{font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:.14em;color:var(--fog);text-transform:uppercase;}
+
+/* File list */
+.file-list{margin-top:20px;text-align:left;display:flex;flex-direction:column;gap:4px;}
+.file-item{
+  display:flex;align-items:center;gap:10px;padding:10px 14px;
+  background:rgba(245,240,232,.03);border:1px solid rgba(245,240,232,.06);
+  border-left:2px solid var(--blood);
+  animation:fileIn .3s ease forwards;
+}
+@keyframes fileIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+.fi-ico{color:var(--blood);font-size:13px;flex-shrink:0}
+.fi-name{font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:600;color:var(--paper);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fi-size{font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--fog);flex-shrink:0;}
+.file-summary{
+  display:inline-flex;align-items:center;gap:8px;margin-top:12px;
+  padding:7px 18px;background:rgba(74,222,128,.06);border:1px solid rgba(74,222,128,.2);
+  font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:.16em;color:#4ADE80;text-transform:uppercase;
+}
+
+/* ════ FLASH ════ */
+.flash-msg{padding:13px 18px;background:rgba(239,68,68,.08);border-left:2px solid #ef4444;font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:.12em;color:#f87171;animation:fadeUp .4s forwards;}
+
+/* ════ RIGHT PANEL — identique hero-r de l'index ════ */
+.right-panel{
+  background:var(--ash);
+  border-left:1px solid rgba(245,240,232,.06);
+  padding:48px 48px 80px 52px;
+  display:flex;flex-direction:column;gap:28px;
+  position:relative;overflow:hidden;
+  opacity:0;animation:fadeLeft .8s .3s forwards;
+}
+
+/* Numéro vertical déco — copié de l'index */
+.side-num{
+  position:absolute;right:16px;top:50%;transform:translateY(-50%) rotate(90deg);
+  font-family:'Barlow Condensed',sans-serif;font-size:9px;font-weight:700;letter-spacing:.22em;
+  color:rgba(245,240,232,.05);text-transform:uppercase;white-space:nowrap;pointer-events:none;
+}
+
+/* Panel header */
+.panel-header{display:flex;align-items:center;justify-content:space-between;}
+.panel-title-label{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.2em;color:var(--fog);text-transform:uppercase;}
+.panel-badge{display:flex;align-items:center;gap:5px;padding:3px 10px;background:rgba(74,222,128,.07);border:1px solid rgba(74,222,128,.2);font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:.14em;color:#4ADE80;text-transform:uppercase;}
+
+/* Titre side */
+.side-title{font-family:'Playfair Display',serif;font-size:clamp(42px,4vw,58px);font-weight:900;line-height:.92;letter-spacing:-.02em;color:var(--paper);}
+.side-title em{font-style:italic;color:var(--gold);}
+.side-desc{font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:300;letter-spacing:.04em;color:var(--fog);line-height:1.6;margin-top:10px;}
+
+/* Stats box — copié de l'index */
+.stat-box{
+  display:grid;grid-template-columns:1fr 1fr;gap:0;
+  border:1px solid rgba(245,240,232,.07);
+  background:rgba(8,9,14,.5);
+}
+.sb-i{padding:20px;border-right:1px solid rgba(245,240,232,.07);border-bottom:1px solid rgba(245,240,232,.07);}
+.sb-i:nth-child(2){border-right:none}
+.sb-i:nth-child(3){border-bottom:none}
+.sb-i:nth-child(4){border-right:none;border-bottom:none}
+.sb-val{font-family:'Playfair Display',serif;font-size:32px;font-weight:900;color:var(--paper);line-height:1;}
+.sb-val em{font-style:normal;color:var(--blood);font-size:.6em;}
+.sb-lbl{font-family:'JetBrains Mono',monospace;font-size:7.5px;letter-spacing:.16em;color:var(--fog);text-transform:uppercase;margin-top:4px;}
+
+/* Guide process — style index steps */
+.guide-label{font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:.2em;color:var(--fog);text-transform:uppercase;margin-bottom:10px;}
+.guide-steps{display:flex;flex-direction:column;gap:2px;}
+.gs{
+  display:flex;align-items:flex-start;gap:14px;padding:14px 16px;
+  background:rgba(245,240,232,.02);border:1px solid transparent;
+  border-left:2px solid transparent;
+  transition:.35s;position:relative;overflow:hidden;
+}
+.gs::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,var(--blood),transparent);transform:scaleX(0);transform-origin:left;transition:.4s;}
+.gs.active{background:rgba(184,17,26,.06);border-left-color:var(--blood);}
+.gs.active::before{transform:scaleX(1);}
+.gs:hover:not(.active){background:rgba(245,240,232,.03);border-color:rgba(245,240,232,.07);}
+.gs-num{font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:900;letter-spacing:.1em;width:20px;flex-shrink:0;margin-top:2px;}
+.gs.active .gs-num{color:var(--blood)}
+.gs.done .gs-num{color:#4ADE80}
+.gs.pending .gs-num{color:var(--fog)}
+.gs-body{}
+.gs-title{font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;}
+.gs.active .gs-title{color:var(--paper)}
+.gs.done .gs-title{color:var(--fog)}
+.gs.pending .gs-title{color:var(--fog)}
+.gs-desc{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:300;color:var(--fog);margin-top:3px;line-height:1.4;}
+
+/* Familles pills */
+.famille-label{font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:.2em;color:var(--fog);text-transform:uppercase;margin-bottom:8px;}
+.famille-grid{display:flex;flex-wrap:wrap;gap:6px;}
+.fam-pill{
+  padding:5px 12px;background:rgba(245,240,232,.04);border:1px solid rgba(245,240,232,.08);
+  font-family:'JetBrains Mono',monospace;font-size:7.5px;letter-spacing:.12em;color:var(--fog);
+  text-transform:uppercase;transition:.25s;cursor:pointer;
+}
+.fam-pill:hover{color:var(--paper);border-color:rgba(245,240,232,.2);}
+.fam-pill.active{background:rgba(184,17,26,.1);border-color:rgba(184,17,26,.35);color:var(--ember);}
+
+/* ════ SUBMIT — style btn-hero de l'index ════ */
+.submit-zone{
+  grid-column:1/-1;
+  padding:0 72px 64px;
+  opacity:0;animation:fadeUp .6s .75s forwards;
+  display:grid;grid-template-columns:58% 42%;
+  gap:0;
+}
+.submit-left{padding-right:32px;}
+.btn-submit{
+  width:100%;padding:20px 40px;
+  background:var(--blood);color:var(--paper);border:none;
+  font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;
+  cursor:pointer;transition:.4s cubic-bezier(.77,0,.18,1);
+  position:relative;overflow:hidden;
+  clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%);
+  display:flex;align-items:center;justify-content:center;gap:14px;
+}
+.btn-submit::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--ember),var(--blood));transform:translateY(101%);transition:.4s cubic-bezier(.77,0,.18,1);}
+.btn-submit span,.btn-submit svg{position:relative;z-index:1;}
+.btn-submit:hover::before{transform:translateY(0)}
+.btn-submit:hover{transform:translateY(-3px);box-shadow:0 16px 50px rgba(184,17,26,.55),0 0 80px rgba(184,17,26,.2);}
+.btn-submit:disabled{background:rgba(245,240,232,.06);color:var(--fog);cursor:not-allowed;transform:none;box-shadow:none;clip-path:none;}
+.btn-submit:disabled::before{display:none}
+.btn-submit.loading{pointer-events:none}
+.btn-txt{display:flex;align-items:center;gap:12px;}
+.btn-loader{display:none;align-items:center;gap:12px;}
+.btn-submit.loading .btn-txt{display:none}
+.btn-submit.loading .btn-loader{display:flex}
+.loader-dots span{display:inline-block;width:4px;height:4px;background:var(--paper);border-radius:50%;animation:dotPulse 1.2s infinite;}
+.loader-dots span:nth-child(2){animation-delay:.2s}
+.loader-dots span:nth-child(3){animation-delay:.4s}
+@keyframes dotPulse{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1.2)}}
+.submit-note{font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:.12em;color:var(--fog);line-height:1.8;margin-top:12px;}
+.submit-note span{color:var(--blood);}
+.submit-right{padding-left:0;border-left:1px solid rgba(245,240,232,.07);padding-left:32px;display:flex;align-items:center;}
+.model-pill{
+  display:flex;align-items:center;gap:14px;padding:14px 18px;
+  background:rgba(8,9,14,.6);border:1px solid rgba(245,240,232,.08);width:100%;
+}
+.mp-label{font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:.18em;color:var(--fog);text-transform:uppercase;}
+.mp-label span{color:var(--gold);}
+.mp-bar-wrap{flex:1;height:2px;background:rgba(245,240,232,.08);border-radius:1px;}
+.mp-bar{height:100%;width:72.5%;background:linear-gradient(90deg,var(--blood),var(--gold));border-radius:1px;}
+.mp-val{font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:700;color:var(--paper);}
+
+/* ════ FOOTER ════ */
+footer{position:relative;z-index:2;background:var(--ink);border-top:1px solid rgba(245,240,232,.07);padding:28px 72px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:40px;}
+.f-logo{font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:900;letter-spacing:.12em;color:var(--paper);text-transform:uppercase;}
+.f-logo span{color:var(--blood)}
+.f-logo small{display:block;font-family:'JetBrains Mono',monospace;font-size:7.5px;letter-spacing:.18em;color:var(--fog);font-weight:400;margin-top:3px;}
+.f-center{text-align:center;font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:.14em;color:var(--fog);text-transform:uppercase;}
+.f-right{text-align:right;font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:.12em;color:var(--fog);line-height:1.8;}
+.f-right span{color:var(--blood)}
+
+/* ════ TICKER ════ */
+.ticker{position:relative;z-index:2;height:34px;background:var(--blood);display:flex;align-items:center;overflow:hidden;}
+.ticker-label{flex-shrink:0;padding:0 18px;background:rgba(0,0,0,.3);height:100%;display:flex;align-items:center;font-family:'JetBrains Mono',monospace;font-size:8px;font-weight:700;letter-spacing:.2em;color:var(--paper);text-transform:uppercase;border-right:1px solid rgba(245,240,232,.15);white-space:nowrap;}
+.ticker-track{display:flex;animation:ticker 30s linear infinite;width:max-content;}
+.tk-item{padding:0 32px;height:34px;display:flex;align-items:center;font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:.14em;color:rgba(245,240,232,.75);text-transform:uppercase;border-right:1px solid rgba(245,240,232,.1);white-space:nowrap;gap:10px;}
+.tk-item::before{content:'◆';font-size:6px;color:rgba(245,240,232,.3)}
+@keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ════ ANIMS ════ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeLeft{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:translateX(0)}}
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+<canvas id="bg"></canvas>
+<div class="scan-line"></div>
+<div class="cursor" id="cur"></div>
+<div class="cursor-dot" id="cdot"></div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-live"><div class="live-dot"></div>SYSTÈME ACTIF · EFT DIOBASS RH</div>
+  <div class="topbar-right">
+    <span>SESSION SÉCURISÉE</span>
+    <span id="clock">--:--:--</span>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo-area">
+    <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo" onerror="this.style.display='none'">
+    <div>
+      <div class="logo-main">Espace Diobass</div>
+      <div class="logo-sub">HR Intelligence Platform</div>
+    </div>
+  </div>
+  <nav class="hdr-nav">
+    <a href="/">Accueil</a>
+    <a href="#" style="color:var(--paper)">Nouvelle Analyse</a>
+    <a href="/" class="hdr-cta"><span>← Retour</span></a>
+  </nav>
+</header>
+
+<!-- TICKER -->
+<div class="ticker" style="position:fixed;top:98px;left:0;right:0;z-index:997;">
+  <div class="ticker-label">// MODULE IMPORT</div>
+  <div class="ticker-track">
+    <div class="tk-item">Étape 1 sur 3</div>
+    <div class="tk-item">PDF uniquement</div>
+    <div class="tk-item">Jusqu'à 200 CV</div>
+    <div class="tk-item">Extraction automatique</div>
+    <div class="tk-item">SVM · 72.5% précision</div>
+    <div class="tk-item">Permis B vérifié</div>
+    <div class="tk-item">BTP · IT · Gestion · RH · Logistique · Commercial</div>
+    <div class="tk-item">Étape 1 sur 3</div>
+    <div class="tk-item">PDF uniquement</div>
+    <div class="tk-item">Jusqu'à 200 CV</div>
+    <div class="tk-item">Extraction automatique</div>
+    <div class="tk-item">SVM · 72.5% précision</div>
+    <div class="tk-item">Permis B vérifié</div>
+    <div class="tk-item">BTP · IT · Gestion · RH · Logistique · Commercial</div>
+  </div>
+</div>
+
+<form method="POST" action="/extract" enctype="multipart/form-data" id="mainForm">
+<div class="page" style="padding-top:132px;">
+
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+    <div class="ph-left">
+      <div class="ph-kicker">
+        <div class="ph-kicker-line"></div>
+        <div class="ph-kicker-id">ÉTAPE 01</div>
+        Import & Sélection
+      </div>
+      <div class="ph-title">
+        <span class="t-normal">Analysez</span><br>
+        <span class="t-italic">l'excellence.</span>
+      </div>
+      <div class="ph-divider"></div>
+      <p class="ph-desc">Importez vos CV, choisissez le poste — le moteur <strong>SVM</strong> se charge du reste.</p>
+    </div>
+    <div class="ph-right">
+      <div class="step-progress-label">// Progression</div>
+      <div class="steps-bar">
+        <div class="sb-item sb-active"><div class="sb-num">1</div><div class="sb-lbl">Import</div></div>
+        <div class="sb-connector"></div>
+        <div class="sb-item sb-pending"><div class="sb-num">2</div><div class="sb-lbl">Vérification</div></div>
+        <div class="sb-connector"></div>
+        <div class="sb-item sb-pending"><div class="sb-num">3</div><div class="sb-lbl">Résultats</div></div>
+      </div>
+      <div class="ph-metrics">
+        <div class="pm-item"><div class="pm-val">200<em>+</em></div><div class="pm-lbl">CV entraînement</div></div>
+        <div class="pm-item"><div class="pm-val">72<em>%</em></div><div class="pm-lbl">Précision SVM</div></div>
+        <div class="pm-item"><div class="pm-val">6</div><div class="pm-lbl">Familles postes</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FORM ZONE (gauche) -->
+  <div class="form-zone">
+    <div class="form-scan"></div>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}{% for msg in messages %}
+        <div class="flash-msg">⚠ {{ msg }}</div>
+      {% endfor %}{% endif %}
+    {% endwith %}
+
+    <!-- POSTE -->
+    <div class="card">
+      <div class="card-inner">
+        <div class="card-head">
+          <div class="card-ico">📋</div>
+          <div>
+            <div class="card-title">// 01 · Poste à pourvoir</div>
+            <div class="card-sub">Sélectionnez la famille et le titre exact du poste</div>
+          </div>
+        </div>
+        <div class="select-grid">
+          <div class="field-wrap">
+            <div class="field-label">Famille de poste</div>
+            <select class="field-select" name="famille_poste" id="familleSelect" required>
+              {% for f in familles %}
+              <option value="{{ f }}">{{ f }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field-wrap">
+            <div class="field-label">Poste exact</div>
+            <select class="field-select" name="poste_exact" id="posteSelect" required>
+              {% for f, plist in postes.items() %}
+                {% for p in plist %}
+                <option value="{{ p }}" data-famille="{{ f }}">{{ p }}</option>
+                {% endfor %}
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="criteria-strip">
+          <div class="cs-icon">⚡</div>
+          <div class="cs-body">
+            <strong id="criteriaTitle">CRITÈRES ACTIFS</strong>
+            <span id="criteriaText">Sélectionnez un poste pour voir les critères obligatoires activés</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- UPLOAD -->
+    <div class="card">
+      <div class="card-inner">
+        <div class="card-head">
+          <div class="card-ico">📄</div>
+          <div>
+            <div class="card-title">// 02 · Import des CV</div>
+            <div class="card-sub">PDF uniquement · Plusieurs dizaines de fichiers acceptés</div>
+          </div>
+        </div>
+        <div class="upload-zone" id="dropZone" onclick="document.getElementById('cvInput').click()">
+          <div class="c c-tl"></div><div class="c c-tr"></div>
+          <div class="c c-bl"></div><div class="c c-br"></div>
+          <div class="upload-pulse" id="uploadPulse">📂</div>
+          <div class="upload-main"><span>Cliquez</span> pour importer</div>
+          <div class="upload-hint" style="margin-top:6px">ou glissez-déposez vos fichiers PDF ici</div>
+          <div class="file-list" id="fileList"></div>
+        </div>
+        <input type="file" id="cvInput" name="cv_files" multiple accept=".pdf" hidden>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT PANEL (droite) -->
+  <div class="right-panel">
+    <div class="side-num">EFT DIOBASS · IMPORT MODULE · 2026</div>
+
+    <div class="panel-header">
+      <div class="panel-title-label">// Prêt à analyser</div>
+      <div class="panel-badge"><div class="live-dot"></div>SVM ACTIF</div>
+    </div>
+
+    <div>
+      <div class="side-title">Importez.<br><em>Scorez.</em></div>
+      <p class="side-desc">En quelques secondes, le moteur extrait, vérifie et classe chaque candidat. Vous gardez le contrôle à chaque étape.</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="stat-box">
+      <div class="sb-i"><div class="sb-val">200<em>+</em></div><div class="sb-lbl">CV entraînement</div></div>
+      <div class="sb-i"><div class="sb-val">72<em>%</em></div><div class="sb-lbl">Précision SVM</div></div>
+      <div class="sb-i"><div class="sb-val">6</div><div class="sb-lbl">Familles postes</div></div>
+      <div class="sb-i"><div class="sb-val">10</div><div class="sb-lbl">Top candidats</div></div>
+    </div>
+
+    <!-- Guide -->
+    <div>
+      <div class="guide-label">// Guide étapes</div>
+      <div class="guide-steps">
+        <div class="gs active">
+          <div class="gs-num">01</div>
+          <div class="gs-body"><div class="gs-title">Choisissez le poste</div><div class="gs-desc">Les critères obligatoires s'activent automatiquement</div></div>
+        </div>
+        <div class="gs active">
+          <div class="gs-num">02</div>
+          <div class="gs-body"><div class="gs-title">Importez les CV</div><div class="gs-desc">Glissez jusqu'à 200 PDF en une seule fois</div></div>
+        </div>
+        <div class="gs pending">
+          <div class="gs-num">03</div>
+          <div class="gs-body"><div class="gs-title">Vérifiez les extractions</div><div class="gs-desc">Corrigez si nécessaire avant le scoring</div></div>
+        </div>
+        <div class="gs pending">
+          <div class="gs-num">04</div>
+          <div class="gs-body"><div class="gs-title">Top 10 + téléchargement</div><div class="gs-desc">Scores SVM, badges décision, CV originaux</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Familles -->
+    <div>
+      <div class="famille-label">// Familles disponibles</div>
+      <div class="famille-grid" id="familleGrid">
+        <div class="fam-pill" data-f="BTP">BTP</div>
+        <div class="fam-pill" data-f="Gestion">Gestion</div>
+        <div class="fam-pill" data-f="IT">IT</div>
+        <div class="fam-pill" data-f="RH">RH</div>
+        <div class="fam-pill" data-f="Logistique">Logistique</div>
+        <div class="fam-pill" data-f="Commercial">Commercial</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SUBMIT ZONE -->
+  <div class="submit-zone">
+    <div class="submit-left">
+      <button type="submit" class="btn-submit" id="submitBtn" disabled>
+        <span class="btn-txt">
+          <span>Lancer l'extraction automatique</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </span>
+        <span class="btn-loader">
+          <div class="loader-dots"><span></span><span></span><span></span></div>
+          <span>Extraction en cours...</span>
+        </span>
+      </button>
+      <div class="submit-note">
+        <span>⚡ Après validation</span> — le moteur pdfplumber extrait les données<br>
+        et vous redirige vers la page de vérification humaine.
+      </div>
+    </div>
+    <div class="submit-right">
+      <div class="model-pill">
+        <div>
+          <div class="mp-label">Modèle : <span>SVM · RBF</span></div>
+          <div style="margin-top:6px;display:flex;align-items:center;gap:10px;">
+            <div class="mp-bar-wrap"><div class="mp-bar"></div></div>
+            <div class="mp-val">72.5%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</form>
+
+<!-- FOOTER -->
+<footer>
+  <div class="f-logo">Espace <span>Diobass</span> — Une Famille, Un Toit<small>PLATEFORME RH INTERNE CONFIDENTIELLE</small></div>
+  <div class="f-center">© 2026 EFT DIOBASS · TOUS DROITS RÉSERVÉS</div>
+  <div class="f-right"><span>SVM · PYTHON · FLASK</span><br>Développé par Djily GUEYE</div>
+</footer>
+
+<script>
+/* ── CURSOR ── */
+const cur=document.getElementById('cur'),dot=document.getElementById('cdot');
+let mx=0,my=0,cx=0,cy=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;dot.style.left=mx-2+'px';dot.style.top=my-2+'px';});
+(function loop(){cx+=(mx-cx-8)*.12;cy+=(my-cy-8)*.12;cur.style.left=cx+'px';cur.style.top=cy+'px';requestAnimationFrame(loop);})();
+
+/* ── CLOCK ── */
+function tick(){document.getElementById('clock').textContent=new Date().toLocaleTimeString('fr-FR',{hour12:false});}
+tick();setInterval(tick,1000);
+
+/* ── CANVAS AURORA (identique index) ── */
+const cv=document.getElementById('bg'),c=cv.getContext('2d');
+let W,H;
+function rsz(){W=cv.width=window.innerWidth;H=cv.height=window.innerHeight}
+rsz();window.addEventListener('resize',rsz);
+const orbs=[{x:.15,y:.3,r:.25,color:'184,17,26',speed:.0003,phase:0},{x:.8,y:.7,r:.3,color:'201,151,26',speed:.0004,phase:2},{x:.5,y:.5,r:.2,color:'232,66,10',speed:.0005,phase:4},{x:.9,y:.15,r:.18,color:'184,17,26',speed:.0003,phase:1}];
+let t=0;
+function drawBg(){c.clearRect(0,0,W,H);orbs.forEach(o=>{const px=(o.x+Math.sin(t*o.speed+o.phase)*.08)*W,py=(o.y+Math.cos(t*o.speed*1.3+o.phase)*.06)*H,r=o.r*Math.min(W,H),g=c.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,`rgba(${o.color},.14)`);g.addColorStop(1,`rgba(${o.color},0)`);c.fillStyle=g;c.beginPath();c.arc(px,py,r,0,Math.PI*2);c.fill();});t++;requestAnimationFrame(drawBg);}
+drawBg();
+
+/* ── CRITÈRES PAR FAMILLE ── */
+const criteres={
+  'BTP':        'Permis B OBLIGATOIRE · Expérience BTP requise · Mobilité terrain',
+  'Gestion':    'Niveau min Bac+2 · Maîtrise outils comptables · Rigueur analytique',
+  'IT':         'Niveau min Bac+3 · Compétences techniques requises · Portfolio apprécié',
+  'RH':         'Niveau min Bac+3 · Expérience RH · Communication écrite et orale',
+  'Logistique': 'Permis B OBLIGATOIRE · Connaissance chaîne logistique · Mobilité requise',
+  'Commercial': 'Permis B recommandé · Expérience vente · Présentation soignée',
+  'Autre':      'Critères standards · Évaluation globale du profil',
+};
+
+/* ── CASCADE FAMILLE → POSTE ── */
+const familleSelect=document.getElementById('familleSelect');
+const posteSelect=document.getElementById('posteSelect');
+const allOptions=Array.from(posteSelect.options);
+
+function filterPostes(){
+  const fam=familleSelect.value;
+  posteSelect.innerHTML='';
+  allOptions.filter(o=>o.dataset.famille===fam||!o.dataset.famille).forEach(o=>posteSelect.appendChild(o.cloneNode(true)));
+  document.getElementById('criteriaText').textContent=criteres[fam]||'Critères standards';
+  document.querySelectorAll('.fam-pill').forEach(p=>p.classList.toggle('active',p.dataset.f===fam));
+}
+familleSelect.addEventListener('change',filterPostes);
+filterPostes();
+
+/* ── PILLS ── */
+document.querySelectorAll('.fam-pill').forEach(pill=>{
+  pill.addEventListener('click',()=>{familleSelect.value=pill.dataset.f;filterPostes();});
+});
+
+/* ── UPLOAD ── */
+const cvInput=document.getElementById('cvInput');
+const fileList=document.getElementById('fileList');
+const dropZone=document.getElementById('dropZone');
+const submitBtn=document.getElementById('submitBtn');
+const uploadPulse=document.getElementById('uploadPulse');
+
+function fmtSize(b){return b<1024?b+'B':b<1048576?(b/1024).toFixed(1)+'KB':(b/1048576).toFixed(1)+'MB';}
+
+function renderFiles(files){
+  fileList.innerHTML='';
+  if(!files.length){submitBtn.disabled=true;uploadPulse.textContent='📂';return;}
+  files.slice(0,5).forEach(f=>{
+    const d=document.createElement('div');
+    d.className='file-item';
+    d.innerHTML=`<span class="fi-ico">📄</span><span class="fi-name">${f.name}</span><span class="fi-size">${fmtSize(f.size)}</span>`;
+    fileList.appendChild(d);
+  });
+  if(files.length>5){
+    const m=document.createElement('div');
+    m.style.cssText='font-family:"JetBrains Mono",monospace;font-size:8px;letter-spacing:.14em;color:var(--fog);text-align:center;padding:8px 0;';
+    m.textContent=`+ ${files.length-5} fichier${files.length-5>1?'s':''} supplémentaire${files.length-5>1?'s':''}`;
+    fileList.appendChild(m);
+  }
+  const s=document.createElement('div');
+  s.style.cssText='display:flex;justify-content:flex-end;margin-top:10px;';
+  s.innerHTML=`<div class="file-summary">✓ ${files.length} CV prêt${files.length>1?'s':''} pour l'analyse</div>`;
+  fileList.appendChild(s);
+  uploadPulse.textContent='✅';
+  submitBtn.disabled=false;
+}
+
+cvInput.addEventListener('change',()=>renderFiles(Array.from(cvInput.files)));
+dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.classList.add('dragover');});
+dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop',e=>{
+  e.preventDefault();dropZone.classList.remove('dragover');
+  const dt=new DataTransfer();
+  Array.from(e.dataTransfer.files).filter(f=>f.name.toLowerCase().endsWith('.pdf')).forEach(f=>dt.items.add(f));
+  cvInput.files=dt.files;renderFiles(Array.from(dt.files));
+});
+
+/* ── SUBMIT ── */
+document.getElementById('mainForm').addEventListener('submit',()=>{
+  submitBtn.classList.add('loading');
+  submitBtn.disabled=true;
+});
+</script>
+</body>
+</html>

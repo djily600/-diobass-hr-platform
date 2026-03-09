@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Espace Diobass · HR Intelligence</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,900;1,400&family=Barlow+Condensed:wght@300;400;600;700;900&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════
+   VARIABLES
+════════════════════════════════════════ */
+:root{
+  --ink:#08090E;
+  --paper:#F5F0E8;
+  --blood:#B8111A;
+  --ember:#E8420A;
+  --gold:#C9971A;
+  --copper:#A0522D;
+  --ash:#1A1B22;
+  --smoke:#2C2D38;
+  --fog:#8A8BA0;
+  --ghost:#D8D4C8;
+}
+
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;font-size:16px}
+
+body{
+  background:var(--ink);
+  color:var(--paper);
+  font-family:'Barlow Condensed',sans-serif;
+  overflow-x:hidden;
+  cursor:none;
+}
+
+/* ════ CUSTOM CURSOR ════ */
+.cursor{
+  position:fixed;width:16px;height:16px;
+  border:1.5px solid var(--blood);
+  border-radius:0;
+  pointer-events:none;z-index:10000;
+  transition:width .2s,height .2s,background .2s,border-radius .2s;
+  mix-blend-mode:difference;
+}
+.cursor-dot{
+  position:fixed;width:4px;height:4px;
+  background:var(--ember);
+  border-radius:50%;
+  pointer-events:none;z-index:10001;
+  transition:transform .1s;
+}
+body:has(a:hover) .cursor,
+body:has(button:hover) .cursor{
+  width:48px;height:48px;
+  background:rgba(184,17,26,.12);
+  border-color:var(--ember);
+  border-radius:50%;
+}
+
+/* ════ GRAIN OVERLAY ════ */
+.grain{
+  position:fixed;inset:0;z-index:9997;
+  pointer-events:none;opacity:.025;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='g'%3E%3CfeTurbulence baseFrequency='.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+/* ════ CANVAS ════ */
+#bg{position:fixed;inset:0;z-index:0;opacity:.6}
+
+/* ════ TOPBAR ════ */
+.topbar{
+  position:fixed;top:0;left:0;right:0;
+  height:26px;
+  background:var(--blood);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 52px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:9px;letter-spacing:.18em;
+  color:rgba(245,240,232,.7);
+  z-index:999;
+}
+.topbar-right{
+  display:flex;align-items:center;gap:20px;color:rgba(245,240,232,.5);
+}
+.topbar-live{
+  display:flex;align-items:center;gap:6px;
+  color:var(--paper);font-weight:700;
+}
+.live-dot{
+  width:5px;height:5px;border-radius:50%;
+  background:#4ADE80;box-shadow:0 0 8px #4ADE80;
+  animation:pulse-live 1.5s infinite;
+}
+@keyframes pulse-live{0%,100%{opacity:1;box-shadow:0 0 8px #4ADE80}50%{opacity:.4;box-shadow:none}}
+
+/* ════ HEADER ════ */
+header{
+  position:fixed;top:26px;left:0;right:0;
+  height:72px;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 52px;
+  z-index:998;
+  transition:background .4s,backdrop-filter .4s;
+}
+header.stuck{
+  background:rgba(8,9,14,.92);
+  backdrop-filter:blur(24px);
+  border-bottom:1px solid rgba(245,240,232,.06);
+}
+.logo-area{display:flex;align-items:center;gap:14px}
+.logo-area img{height:40px}
+.logo-text{
+  display:flex;flex-direction:column;
+  gap:1px;
+}
+.logo-main{
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:16px;font-weight:900;
+  letter-spacing:.12em;color:var(--paper);
+  text-transform:uppercase;
+}
+.logo-sub{
+  font-family:'JetBrains Mono',monospace;
+  font-size:8px;letter-spacing:.2em;
+  color:var(--blood);text-transform:uppercase;
+}
+.hdr-nav{display:flex;align-items:center;gap:40px}
+.hdr-nav a{
+  font-size:11px;font-weight:700;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--fog);
+  text-decoration:none;transition:.25s;
+}
+.hdr-nav a:hover{color:var(--paper)}
+.hdr-cta{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 22px;
+  background:transparent;
+  border:1px solid var(--blood);
+  color:var(--paper);font-size:10px;font-weight:700;
+  letter-spacing:.16em;text-transform:uppercase;
+  text-decoration:none;transition:.3s;
+  position:relative;overflow:hidden;
+}
+.hdr-cta::before{
+  content:'';position:absolute;inset:0;
+  background:var(--blood);
+  transform:translateX(-101%);transition:.3s cubic-bezier(.77,0,.18,1);
+}
+.hdr-cta span{position:relative;z-index:1}
+.hdr-cta:hover::before{transform:translateX(0)}
+.hdr-cta:hover{border-color:var(--blood)}
+
+/* ════════════════════════════════════════
+   HERO — SPLIT ASYMÉTRIQUE
+════════════════════════════════════════ */
+.hero{
+  position:relative;z-index:2;
+  min-height:100vh;
+  padding:100px 0 0;
+  display:grid;
+  grid-template-columns:58% 42%;
+}
+
+/* Bande rouge verticale gauche */
+.hero::before{
+  content:'';
+  position:absolute;
+  left:0;top:0;bottom:0;width:4px;
+  background:linear-gradient(180deg,var(--blood),var(--ember),var(--gold),transparent);
+}
+
+/* ── HERO LEFT ── */
+.hero-l{
+  padding:80px 60px 80px 72px;
+  display:flex;flex-direction:column;
+  justify-content:center;
+  position:relative;
+}
+
+/* Motif triangulaire décoratif */
+.hero-l::after{
+  content:'';
+  position:absolute;
+  bottom:0;right:-1px;
+  width:0;height:0;
+  border-left:60px solid transparent;
+  border-bottom:100vh solid var(--ash);
+  pointer-events:none;
+}
+
+/* Indicateur ligne scan */
+.scan-line{
+  position:absolute;
+  left:72px;right:60px;height:1px;
+  background:linear-gradient(90deg,var(--blood),transparent);
+  animation:scan 4s linear infinite;
+  opacity:.6;
+}
+@keyframes scan{
+  0%{top:100px;opacity:0}
+  5%{opacity:.6}
+  95%{opacity:.6}
+  100%{top:calc(100% - 80px);opacity:0}
+}
+
+.h-kicker{
+  display:flex;align-items:center;gap:12px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:9px;letter-spacing:.22em;color:var(--blood);
+  text-transform:uppercase;margin-bottom:32px;
+  opacity:0;animation:fadeUp .5s .1s forwards;
+}
+.h-kicker-line{width:36px;height:1px;background:var(--blood)}
+.h-kicker-id{
+  padding:2px 8px;
+  background:rgba(184,17,26,.12);
+  border:1px solid rgba(184,17,26,.3);
+  color:var(--ember);
+}
+
+.hero-title{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(60px,8.5vw,116px);
+  font-weight:900;
+  line-height:.92;
+  letter-spacing:-.02em;
+  opacity:0;animation:fadeUp .7s .2s forwards;
+}
+.hero-title .t-normal{color:var(--paper)}
+.hero-title .t-italic{
+  font-style:italic;
+  color:transparent;
+  -webkit-text-stroke:1px var(--gold);
+}
+.hero-title .t-red{
+  color:var(--blood);
+  display:block;
+  margin-left:40px;
+}
+
+.hero-divider{
+  width:80px;height:2px;
+  background:linear-gradient(90deg,var(--blood),var(--ember));
+  margin:36px 0;
+  opacity:0;animation:expandW .6s .4s forwards;
+}
+@keyframes expandW{from{width:0;opacity:0}to{width:80px;opacity:1}}
+
+.hero-desc{
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:17px;font-weight:300;letter-spacing:.04em;
+  color:var(--fog);line-height:1.65;
+  max-width:480px;
+  opacity:0;animation:fadeUp .6s .5s forwards;
+}
+.hero-desc strong{color:var(--paper);font-weight:600}
+
+.hero-actions{
+  margin-top:44px;
+  display:flex;align-items:center;gap:16px;
+  opacity:0;animation:fadeUp .6s .65s forwards;
+}
+
+.btn-hero{
+  display:inline-flex;align-items:center;gap:14px;
+  padding:16px 36px;
+  background:var(--blood);
+  color:var(--paper);
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:11px;font-weight:700;letter-spacing:.2em;
+  text-transform:uppercase;text-decoration:none;
+  position:relative;overflow:hidden;
+  transition:.35s cubic-bezier(.77,0,.18,1);
+  clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);
+}
+.btn-hero::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,var(--ember),var(--blood));
+  transform:translateY(101%);
+  transition:.35s cubic-bezier(.77,0,.18,1);
+}
+.btn-hero span{position:relative;z-index:1}
+.btn-hero:hover::after{transform:translateY(0)}
+.btn-hero:hover{transform:translateY(-3px);box-shadow:0 16px 40px rgba(184,17,26,.5)}
+
+.btn-outline{
+  display:inline-flex;align-items:center;gap:10px;
+  padding:16px 28px;
+  color:var(--fog);
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:11px;font-weight:600;letter-spacing:.16em;
+  text-transform:uppercase;text-decoration:none;
+  border:1px solid rgba(138,139,160,.25);
+  transition:.3s;
+}
+.btn-outline:hover{color:var(--paper);border-color:rgba(245,240,232,.3)}
+
+/* Strip métriques */
+.hero-metrics{
+  display:flex;margin-top:60px;
+  border-top:1px solid rgba(245,240,232,.07);
+  opacity:0;animation:fadeUp .6s .8s forwards;
+}
+.hm-item{
+  flex:1;padding:24px 0 0;
+  border-right:1px solid rgba(245,240,232,.07);
+  padding-right:24px;margin-right:24px;
+}
+.hm-item:last-child{border-right:none}
+.hm-val{
+  font-family:'Playfair Display',serif;
+  font-size:38px;font-weight:900;color:var(--paper);
+  line-height:1;
+}
+.hm-val em{font-style:normal;color:var(--blood)}
+.hm-label{
+  font-family:'JetBrains Mono',monospace;
+  font-size:8.5px;letter-spacing:.16em;
+  color:var(--fog);margin-top:6px;text-transform:uppercase;
+}
+
+/* ── HERO RIGHT — PANEL SOMBRE ── */
+.hero-r{
+  background:var(--ash);
+  display:flex;flex-direction:column;
+  justify-content:center;
+  padding:80px 48px 80px 64px;
+  position:relative;
+  opacity:0;animation:fadeLeft .8s .3s forwards;
+}
+
+@keyframes fadeLeft{
+  from{opacity:0;transform:translateX(40px)}
+  to{opacity:1;transform:translateX(0)}
+}
+
+/* Numéro vertical décoratif */
+.side-num{
+  position:absolute;
+  right:20px;top:50%;transform:translateY(-50%) rotate(90deg);
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:9px;font-weight:700;letter-spacing:.22em;
+  color:rgba(245,240,232,.08);text-transform:uppercase;
+  white-space:nowrap;pointer-events:none;
+}
+
+.panel-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:28px;
+}
+.panel-title{
+  font-family:'JetBrains Mono',monospace;
+  font-size:9px;letter-spacing:.2em;color:var(--fog);
+  text-transform:uppercase;
+}
+.panel-badge{
+  padding:3px 10px;
+  background:rgba(74,222,128,.08);
+  border:1px solid rgba(74,222,128,.2);
+  font-family:'JetBrains Mono',monospace;
+  font-size:8px;letter-spacing:.14em;
+  color:#4ADE80;text-transform:uppercase;
+  display:flex;align-items:center;gap:5px;
+}
+
+/* Poste actif */
+.active-post{
+  display:flex;align-items:center;gap:12px;
+  padding:14px 16px;
+  background:rgba(184,17,26,.08);
+  border-left:2px solid var(--blood);
+  margin-bottom:24px;
+}
+.ap-icon{font-size:22px}
+.ap-title{
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:16px;font-weight:700;letter-spacing:.06em;
+  color:var(--paper);text-transform:uppercase;
+}
+.ap-meta{
+  font-family:'JetBrains Mono',monospace;
+  font-size:8px;letter-spacing:.14em;
+  color:var(--blood);margin-top:2px;
+}
+
+/* Barres de score */
+.score-list{display:flex;flex-direction:column;gap:3px}
+.sc-row{
+  display:grid;
+  grid-template-columns:20px 1fr 52px 70px 72px;
+  align-items:center;gap:10px;
+  padding:9px 12px;
+  background:rgba(245,240,232,.03);
+  border:1px solid transparent;
+  transition:.25s;
+  opacity:0;
+  transform:translateX(20px);
+}
+.sc-row.show{opacity:1;transform:translateX(0)}
+.sc-row:hover{
+  background:rgba(245,240,232,.05);
+  border-color:rgba(245,240,232,.08);
+}
+.sc-rank{
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:11px;font-weight:700;
+  text-align:center;
+}
+.r1{color:var(--gold)} .r2{color:var(--ghost)} .r3{color:var(--copper)} .rn{color:var(--fog)}
+.sc-name{
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:13px;font-weight:600;letter-spacing:.04em;
+  color:var(--paper);
+}
+.sc-info{
+  font-family:'JetBrains Mono',monospace;
+  font-size:8px;color:var(--fog);margin-top:1px;
+}
+.sc-bar-wrap{width:52px}
+.sc-bar{height:2px;background:rgba(245,240,232,.08);border-radius:1px;overflow:hidden}
+.sc-fill{height:100%;border-radius:1px;background:linear-gradient(90deg,var(--blood),var(--gold))}
+.sc-pct{
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:14px;font-weight:700;
+  text-align:right;
+}
+.sc-badge{
+  padding:3px 8px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:7.5px;font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;text-align:center;
+}
+.sb-ok{background:rgba(34,197,94,.1);color:#4ADE80;border:1px solid rgba(34,197,94,.2)}
+.sb-rs{background:rgba(201,151,26,.1);color:var(--gold);border:1px solid rgba(201,151,26,.2)}
+.sb-no{background:rgba(184,17,26,.1);color:#f87171;border:1px solid rgba(184,17,26,.2)}
+
+/* Barre modèle */
+.model-bar{
+  margin-top:20px;padding-top:18px;
+  border-top:1px solid rgba(245,240,232,.07);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.mb-left{
+  font-family:'JetBrains Mono',monospace;
+  font-size:8.5px;letter-spacing:.12em;color:var(--fog);
+}
+.mb-left span{color:var(--gold)}
+.mb-right{
+  display:flex;align-items:center;gap:8px;
+}
+.mb-acc{
+  display:flex;align-items:center;gap:5px;
+}
+.acc-fill-wrap{width:60px;height:2px;background:rgba(245,240,232,.08);border-radius:1px}
+.acc-fill{
+  height:100%;width:72%;
+  background:linear-gradient(90deg,var(--blood),var(--gold));
+  border-radius:1px;
+}
+.acc-val{
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:12px;font-weight:700;color:var(--paper);
+}
+
+/* ════ TICKER ════ */
+.ticker{
+  position:relative;z-index:2;
+  height:36px;
+  background:var(--blood);
+  display:flex;align-items:center;overflow:hidden;
+}
+.ticker-label{
+  flex-shrink:0;
+  padding:0 20px;
+  background:rgba(0,0,0,.3);
+  height:100%;display:flex;align-items:center;
+  font-family:'JetBrains Mono',monospace;
+  font-size:8px;font-weight:700;letter-spacing:.2em;
+  color:var(--paper);text-transform:uppercase;
+  border-right:1px solid rgba(245,240,232,.15);
+  white-space:nowrap;
+}
+.ticker-track{
+  display:flex;gap:0;
+  animation:ticker 40s linear infinite;
+  width:max-content;
+}
+.tk-item{
+  padding:0 40px;height:36px;
+  display:flex;align-items:center;
+  font-family:'JetBrains Mono',monospace;
+  font-size:8.5px;font-weight:400;letter-spacing:.16em;
+  color:rgba(245,240,232,.75);text-transform:uppercase;
+  border-right:1px solid rgba(245,240,232,.12);
+  white-space:nowrap;
+  gap:12px;
+}
+.tk-item::before{content:'◆';font-size:6px;color:rgba(245,240,232,.35)}
+@keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ════ SECTION — CHIFFRES MONUMENTAUX ════ */
+.numbers-section{
+  position:relative;z-index:2;
+  padding:0;
+  display:grid;grid-template-columns:repeat(3,1fr);
+  border-bottom:1px solid rgba(245,240,232,.07);
+}
+.nb-block{
+  padding:80px 60px;
+  border-right:1px solid rgba(245,240,232,.07);
+  position:relative;overflow:hidden;
+  transition:.4s;
+}
+.nb-block:last-child{border-right:none}
+.nb-block:hover{background:rgba(245,240,232,.02)}
+
+/* Numéro fantôme en fond */
+.nb-ghost{
+  position:absolute;
+  right:-10px;bottom:-30px;
+  font-family:'Playfair Display',serif;
+  font-size:160px;font-weight:900;
+  color:rgba(245,240,232,.025);
+  pointer-events:none;line-height:1;
+  letter-spacing:-.04em;
+}
+.nb-tag{
+  display:flex;align-items:center;gap:8px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:8px;letter-spacing:.2em;color:var(--blood);
+  text-transform:uppercase;margin-bottom:20px;
+}
+.nb-tag::before{content:'';width:20px;height:1px;background:var(--blood)}
+.nb-val{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(64px,7vw,88px);font-weight:900;
+  line-height:1;color:var(--paper);
+  letter-spacing:-.02em;
+}
+.nb-val sup{
+  font-size:.4em;color:var(--blood);
+  vertical-align:super;font-style:italic;
+}
+.nb-desc{
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:15px;font-weight:400;letter-spacing:.04em;
+  color:var(--fog);margin-top:16px;line-height:1.5;
+  max-width:240px;
+}
+
+/* ════ SECTION PROCESS ════ */
+.process{
+  position:relative;z-index:2;
+  padding:120px 72px;
+  background:var(--ash);
+  overflow:hidden;
+}
+
+/* Grand texte décoratif en fond */
+.proc-bg-text{
+  position:absolute;
+  top:50%;left:50%;transform:translate(-50%,-50%);
+  font-family:'Playfair Display',serif;
+  font-size:280px;font-weight:900;font-style:italic;
+  color:rgba(245,240,232,.015);
+  pointer-events:none;white-space:nowrap;letter-spacing:-.04em;
+}
+
+.proc-header{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:80px;margin-bottom:80px;align-items:end;
+}
+.proc-left{}
+.proc-eyebrow{
+  font-family:'JetBrains Mono',monospace;
+  font-size:9px;letter-spacing:.22em;color:var(--blood);
+  text-transform:uppercase;margin-bottom:20px;
+}
+.proc-h2{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(52px,6vw,80px);font-weight:900;
+  line-height:.95;letter-spacing:-.02em;
+  color:var(--paper);
+}
+.proc-h2 em{
+  font-style:italic;color:var(--gold);
+  display:block;
+}
+.proc-right p{
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:17px;font-weight:300;letter-spacing:.04em;
+  color:var(--fog);line-height:1.65;
+}
+
+.steps-row{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:1px;background:rgba(245,240,232,.06);
+}
+.step-block{
+  background:var(--ash);
+  padding:40px 32px;
+  position:relative;overflow:hidden;
+  transition:.4s;
+}
+.step-block:hover{background:var(--smoke);transform:translateY(-4px)}
+.step-block:hover .step-num-bg{color:rgba(184,17,26,.08)}
+
+/* Ligne rouge en haut au hover */
+.step-block::before{
+  content:'';
+  position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--blood),var(--ember));
+  transform:scaleX(0);transform-origin:left;transition:.4s;
+}
+.step-block:hover::before{transform:scaleX(1)}
+
+.step-num-bg{
+  position:absolute;right:-8px;bottom:-20px;
+  font-family:'Playfair Display',serif;
+  font-size:100px;font-weight:900;
+  color:rgba(245,240,232,.04);
+  pointer-events:none;line-height:1;
+  transition:.4s;
+}
+.step-num{
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:10px;font-weight:900;letter-spacing:.22em;
+  color:var(--blood);text-transform:uppercase;
+  margin-bottom:20px;
+}
+.step-ico{
+  font-size:28px;margin-bottom:18px;
+}
+.step-title{
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:18px;font-weight:700;letter-spacing:.06em;
+  color:var(--paper);text-transform:uppercase;
+  margin-bottom:10px;
+}
+.step-desc{
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:14px;font-weight:400;letter-spacing:.03em;
+  color:var(--fog);line-height:1.55;
+}
+
+/* ════ FEATURES — GRILLE ASYMÉTRIQUE ════ */
+.features{
+  position:relative;z-index:2;
+  padding:120px 72px;
+  display:grid;
+  grid-template-columns:40% 60%;
+  gap:80px;align-items:start;
+}
+
+.feat-sticky{position:sticky;top:120px}
+.feat-eyebrow{
+  font-family:'JetBrains Mono',monospace;
+  font-size:9px;letter-spacing:.22em;color:var(--blood);
+  text-transform:uppercase;margin-bottom:20px;
+}
+.feat-h2{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(52px,5vw,72px);font-weight:900;
+  line-height:.95;letter-spacing:-.02em;color:var(--paper);
+}
+.feat-h2 em{font-style:italic;color:transparent;-webkit-text-stroke:1px var(--gold)}
+.feat-sub{
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:16px;font-weight:300;letter-spacing:.04em;
+  color:var(--fog);line-height:1.6;
+  margin-top:20px;max-width:320px;
+}
+.feat-cta{
+  display:inline-flex;align-items:center;gap:10px;
+  margin-top:36px;
+  padding:12px 26px;
+  border:1px solid rgba(184,17,26,.4);
+  color:var(--blood);
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:10px;font-weight:700;letter-spacing:.2em;
+  text-decoration:none;text-transform:uppercase;
+  transition:.3s;
+}
+.feat-cta:hover{background:var(--blood);color:var(--paper);border-color:var(--blood)}
+
+.feat-cards{display:flex;flex-direction:column;gap:2px}
+.fc{
+  padding:28px 28px;
+  border-left:2px solid transparent;
+  background:rgba(245,240,232,.02);
+  transition:.35s;
+  display:flex;align-items:flex-start;gap:20px;
+}
+.fc:hover{
+  background:rgba(245,240,232,.04);
+  border-left-color:var(--blood);
+  transform:translateX(8px);
+}
+.fc-icon{
+  width:44px;height:44px;
+  border:1px solid rgba(245,240,232,.1);
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;flex-shrink:0;
+  transition:.3s;
+}
+.fc:hover .fc-icon{border-color:rgba(184,17,26,.4);background:rgba(184,17,26,.08)}
+.fc-text{}
+.fc-title{
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:16px;font-weight:700;letter-spacing:.08em;
+  color:var(--paper);text-transform:uppercase;
+  margin-bottom:6px;
+}
+.fc-desc{
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:14px;font-weight:300;letter-spacing:.03em;
+  color:var(--fog);line-height:1.55;
+}
+
+/* ════ CTA FINALE ════ */
+.final-cta{
+  position:relative;z-index:2;
+  overflow:hidden;
+  background:var(--ash);
+  border-top:1px solid rgba(245,240,232,.07);
+}
+
+/* Grille de points en fond */
+.final-cta::before{
+  content:'';position:absolute;inset:0;
+  background-image:radial-gradient(rgba(245,240,232,.06) 1px, transparent 1px);
+  background-size:32px 32px;
+  mask-image:radial-gradient(ellipse 60% 70% at 50% 50%, black 30%, transparent 70%);
+}
+
+.cta-inner{
+  position:relative;z-index:1;
+  padding:160px 72px;
+  text-align:center;
+}
+
+.cta-eyebrow{
+  font-family:'JetBrains Mono',monospace;
+  font-size:9px;letter-spacing:.22em;color:var(--blood);
+  text-transform:uppercase;margin-bottom:24px;
+  display:flex;align-items:center;justify-content:center;gap:12px;
+}
+.cta-eyebrow::before,.cta-eyebrow::after{content:'';width:40px;height:1px;background:var(--blood)}
+
+.cta-title{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(72px,11vw,140px);
+  font-weight:900;line-height:.88;
+  letter-spacing:-.02em;
+  color:var(--paper);
+  margin-bottom:32px;
+}
+.cta-title em{
+  display:block;
+  font-style:italic;
+  color:transparent;
+  -webkit-text-stroke:1.5px var(--blood);
+}
+.cta-sub{
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:17px;font-weight:300;letter-spacing:.06em;
+  color:var(--fog);max-width:480px;margin:0 auto 56px;
+  line-height:1.6;
+}
+
+.cta-big-btn{
+  display:inline-flex;align-items:center;gap:16px;
+  padding:20px 52px;
+  background:var(--blood);
+  color:var(--paper);
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:13px;font-weight:700;letter-spacing:.22em;
+  text-transform:uppercase;text-decoration:none;
+  transition:.4s cubic-bezier(.77,0,.18,1);
+  position:relative;overflow:hidden;
+  clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%);
+}
+.cta-big-btn::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,var(--ember) 0%,var(--blood) 100%);
+  transform:scaleX(0);transform-origin:right;transition:.4s cubic-bezier(.77,0,.18,1);
+}
+.cta-big-btn span{position:relative;z-index:1}
+.cta-big-btn:hover::before{transform:scaleX(1)}
+.cta-big-btn:hover{
+  transform:translateY(-4px);
+  box-shadow:0 24px 60px rgba(184,17,26,.55),0 0 80px rgba(184,17,26,.2);
+}
+
+/* ════ FOOTER ════ */
+footer{
+  position:relative;z-index:2;
+  background:var(--ink);
+  border-top:1px solid rgba(245,240,232,.07);
+  padding:40px 72px;
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:center;
+  gap:40px;
+}
+.f-logo{
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:14px;font-weight:900;letter-spacing:.12em;
+  color:var(--paper);text-transform:uppercase;
+}
+.f-logo span{color:var(--blood)}
+.f-logo small{
+  display:block;
+  font-family:'JetBrains Mono',monospace;
+  font-size:7.5px;letter-spacing:.18em;color:var(--fog);
+  font-weight:400;margin-top:3px;
+}
+.f-center{text-align:center}
+.f-copy{
+  font-family:'JetBrains Mono',monospace;
+  font-size:8.5px;letter-spacing:.14em;
+  color:var(--fog);text-transform:uppercase;
+}
+.f-right{
+  text-align:right;
+  font-family:'JetBrains Mono',monospace;
+  font-size:8.5px;letter-spacing:.12em;
+  color:var(--fog);
+  line-height:1.8;
+}
+.f-right span{color:var(--blood)}
+
+/* ════ ANIMS ════ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(32px)}to{opacity:1;transform:translateY(0)}}
+
+.reveal{
+  opacity:0;transform:translateY(40px);
+  transition:opacity .8s cubic-bezier(.23,1,.32,1),transform .8s cubic-bezier(.23,1,.32,1);
+}
+.reveal.visible{opacity:1;transform:translateY(0)}
+.reveal-left{
+  opacity:0;transform:translateX(-40px);
+  transition:opacity .8s cubic-bezier(.23,1,.32,1),transform .8s cubic-bezier(.23,1,.32,1);
+}
+.reveal-left.visible{opacity:1;transform:translateX(0)}
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+<canvas id="bg"></canvas>
+<div class="cursor" id="cur"></div>
+<div class="cursor-dot" id="cdot"></div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-live">
+    <div class="live-dot"></div>
+    SYSTÈME ACTIF · EFT DIOBASS RH
+  </div>
+  <div class="topbar-right">
+    <span>SESSION SÉCURISÉE</span>
+    <span id="clock">--:--:--</span>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header id="hdr">
+  <div class="logo-area">
+    <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo">
+    <div class="logo-text">
+      <div class="logo-main">Espace Diobass</div>
+      <div class="logo-sub">HR Intelligence Platform</div>
+    </div>
+  </div>
+  <nav class="hdr-nav">
+    <a href="#process">Processus</a>
+    <a href="#features">Fonctionnalités</a>
+    <a href="/upload" class="hdr-cta"><span>Accès RH →</span></a>
+  </nav>
+</header>
+
+<!-- ══════════════ HERO ══════════════ -->
+<section class="hero">
+  <div class="hero-l">
+    <div class="scan-line"></div>
+
+    <div class="h-kicker">
+      <div class="h-kicker-line"></div>
+      <div class="h-kicker-id">SYS-2026</div>
+      Intelligence Artificielle · Recrutement
+    </div>
+
+    <h1 class="hero-title">
+      <span class="t-normal">Recrutez</span>
+      <span class="t-italic">l'excellence.</span>
+      <span class="t-red">Maintenant.</span>
+    </h1>
+
+    <div class="hero-divider"></div>
+
+    <p class="hero-desc">
+      Notre moteur <strong>SVM entraîné sur 200 CV réels</strong> d'EFT Diobass 
+      analyse chaque candidature, vérifie les critères obligatoires 
+      et vous livre le <strong>Top 10</strong> des profils les plus adaptés — 
+      avec téléchargement direct des CV.
+    </p>
+
+    <div class="hero-actions">
+      <a href="/upload" class="btn-hero">
+        <span>Lancer l'analyse</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </a>
+      <a href="#process" class="btn-outline">
+        Comment ça marche
+      </a>
+    </div>
+
+    <div class="hero-metrics">
+      <div class="hm-item">
+        <div class="hm-val">200<em>+</em></div>
+        <div class="hm-label">CV entraînement</div>
+      </div>
+      <div class="hm-item">
+        <div class="hm-val">72<em>%</em></div>
+        <div class="hm-label">Précision SVM</div>
+      </div>
+      <div class="hm-item">
+        <div class="hm-val">6</div>
+        <div class="hm-label">Familles de postes</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL SCORING -->
+  <div class="hero-r">
+    <div class="side-num">EFT DIOBASS · SCORING ENGINE · 2026</div>
+
+    <div class="panel-header">
+      <div class="panel-title">// RÉSULTATS EN TEMPS RÉEL</div>
+      <div class="panel-badge"><div class="live-dot"></div> SVM ACTIF</div>
+    </div>
+
+    <div class="active-post">
+      <div class="ap-icon">🏗️</div>
+      <div>
+        <div class="ap-title">Chef de chantier</div>
+        <div class="ap-meta">FAMILLE : BTP · PERMIS B EXIGÉ · EXP. MIN : 2 ANS</div>
+      </div>
+    </div>
+
+    <div class="score-list">
+      <div class="sc-row" id="r1">
+        <div class="sc-rank r1">1</div>
+        <div>
+          <div class="sc-name">DIALLO Mamadou</div>
+          <div class="sc-info">BTP · 8ans · Bac+3 · Permis ✓</div>
+        </div>
+        <div class="sc-bar-wrap"><div class="sc-bar"><div class="sc-fill" style="width:88%"></div></div></div>
+        <div class="sc-pct" style="color:var(--gold)">88%</div>
+        <div class="sc-badge sb-ok">Entretien</div>
+      </div>
+      <div class="sc-row" id="r2">
+        <div class="sc-rank r2">2</div>
+        <div>
+          <div class="sc-name">NDIAYE Ibrahima</div>
+          <div class="sc-info">BTP · 5ans · Bac+5 · Permis ✓</div>
+        </div>
+        <div class="sc-bar-wrap"><div class="sc-bar"><div class="sc-fill" style="width:74%"></div></div></div>
+        <div class="sc-pct" style="color:var(--paper)">74%</div>
+        <div class="sc-badge sb-ok">Entretien</div>
+      </div>
+      <div class="sc-row" id="r3">
+        <div class="sc-rank r3">3</div>
+        <div>
+          <div class="sc-name">FAYE Ousmane</div>
+          <div class="sc-info">BTP · 4ans · Bac+2 · Permis ✓</div>
+        </div>
+        <div class="sc-bar-wrap"><div class="sc-bar"><div class="sc-fill" style="width:67%"></div></div></div>
+        <div class="sc-pct" style="color:var(--paper)">67%</div>
+        <div class="sc-badge sb-ok">Entretien</div>
+      </div>
+      <div class="sc-row" id="r4">
+        <div class="sc-rank rn">4</div>
+        <div>
+          <div class="sc-name">SARR Moustapha</div>
+          <div class="sc-info">BTP · 2ans · Bac · Permis ✓</div>
+        </div>
+        <div class="sc-bar-wrap"><div class="sc-bar"><div class="sc-fill" style="width:51%"></div></div></div>
+        <div class="sc-pct" style="color:var(--gold)">51%</div>
+        <div class="sc-badge sb-rs">Réserve</div>
+      </div>
+      <div class="sc-row" id="r5">
+        <div class="sc-rank rn">5</div>
+        <div>
+          <div class="sc-name">GUEYE Djily</div>
+          <div class="sc-info">Gestion · 0ans · Bac+5 · ⚠ No permis</div>
+        </div>
+        <div class="sc-bar-wrap"><div class="sc-bar"><div class="sc-fill" style="width:20%"></div></div></div>
+        <div class="sc-pct" style="color:#f87171">20%</div>
+        <div class="sc-badge sb-no">Non retenu</div>
+      </div>
+    </div>
+
+    <div class="model-bar">
+      <div class="mb-left">MODÈLE : <span>SVM · SCIKIT-LEARN</span></div>
+      <div class="mb-right">
+        <div class="mb-acc">
+          <div class="acc-fill-wrap"><div class="acc-fill"></div></div>
+          <div class="acc-val">72.5%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker">
+  <div class="ticker-label">// SYSTÈME</div>
+  <div class="ticker-track">
+    <div class="tk-item">SVM Machine Learning</div>
+    <div class="tk-item">Extraction PDF automatique</div>
+    <div class="tk-item">BTP · IT · Gestion · RH · Logistique · Commercial</div>
+    <div class="tk-item">Permis B vérifié automatiquement</div>
+    <div class="tk-item">Top 10 candidats</div>
+    <div class="tk-item">Score 0–100%</div>
+    <div class="tk-item">Téléchargement CV direct</div>
+    <div class="tk-item">EFT Diobass 2026</div>
+    <div class="tk-item">72.5% de précision</div>
+    <div class="tk-item">200 CV entraînement</div>
+    <div class="tk-item">SVM Machine Learning</div>
+    <div class="tk-item">Extraction PDF automatique</div>
+    <div class="tk-item">BTP · IT · Gestion · RH · Logistique · Commercial</div>
+    <div class="tk-item">Permis B vérifié automatiquement</div>
+    <div class="tk-item">Top 10 candidats</div>
+    <div class="tk-item">Score 0–100%</div>
+    <div class="tk-item">Téléchargement CV direct</div>
+    <div class="tk-item">EFT Diobass 2026</div>
+    <div class="tk-item">72.5% de précision</div>
+    <div class="tk-item">200 CV entraînement</div>
+  </div>
+</div>
+
+<!-- CHIFFRES -->
+<div class="numbers-section reveal">
+  <div class="nb-block">
+    <div class="nb-ghost">200</div>
+    <div class="nb-tag">Dataset</div>
+    <div class="nb-val" data-target="200">0<sup>+</sup></div>
+    <div class="nb-desc">CV réels EFT Diobass utilisés pour entraîner le modèle SVM</div>
+  </div>
+  <div class="nb-block">
+    <div class="nb-ghost">72</div>
+    <div class="nb-tag">Précision</div>
+    <div class="nb-val" data-target="72">0<sup>%</sup></div>
+    <div class="nb-desc">Accuracy SVM validée par cross-validation 10-fold stratifiée</div>
+  </div>
+  <div class="nb-block">
+    <div class="nb-ghost">95</div>
+    <div class="nb-tag">Efficacité</div>
+    <div class="nb-val" data-target="95">0<sup>%</sup></div>
+    <div class="nb-desc">Gain de temps estimé pour le département RH par rapport au tri manuel</div>
+  </div>
+</div>
+
+<!-- PROCESS -->
+<section class="process reveal" id="process">
+  <div class="proc-bg-text">Process</div>
+  <div class="proc-header">
+    <div class="proc-left">
+      <div class="proc-eyebrow">// Comment ça marche</div>
+      <div class="proc-h2">4 étapes.<br><em>Résultats immédiats.</em></div>
+    </div>
+    <div class="proc-right">
+      <p>De l'upload des CV au classement final, notre système gère chaque étape automatiquement. Le responsable RH garde la main sur chaque décision avant que le scoring soit lancé.</p>
+    </div>
+  </div>
+  <div class="steps-row">
+    <div class="step-block">
+      <div class="step-num-bg">01</div>
+      <div class="step-num">// Étape 01</div>
+      <div class="step-ico">📋</div>
+      <div class="step-title">Choisissez le poste</div>
+      <div class="step-desc">Famille + titre exact. Les critères obligatoires (permis, expérience min, niveau diplôme) s'activent automatiquement selon le poste.</div>
+    </div>
+    <div class="step-block">
+      <div class="step-num-bg">02</div>
+      <div class="step-num">// Étape 02</div>
+      <div class="step-ico">📂</div>
+      <div class="step-title">Importez les CV</div>
+      <div class="step-desc">Glissez jusqu'à 200 PDF en une fois. L'extraction démarre immédiatement — niveau, secteur, expérience, compétences, permis.</div>
+    </div>
+    <div class="step-block">
+      <div class="step-num-bg">03</div>
+      <div class="step-num">// Étape 03</div>
+      <div class="step-ico">🔍</div>
+      <div class="step-title">Vérifiez & corrigez</div>
+      <div class="step-desc">Tableau avec indicateurs de confiance. Lignes vertes = fiables. Lignes oranges = à vérifier. Correction en un clic.</div>
+    </div>
+    <div class="step-block">
+      <div class="step-num-bg">04</div>
+      <div class="step-num">// Étape 04</div>
+      <div class="step-ico">🏆</div>
+      <div class="step-title">Top 10 + téléchargement</div>
+      <div class="step-desc">Le SVM classe les profils. Chaque candidat a un score, une décision et un bouton de téléchargement direct du CV original.</div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="features" id="features">
+  <div class="feat-sticky reveal-left">
+    <div class="feat-eyebrow">// Fonctionnalités</div>
+    <div class="feat-h2">Conçu<br>pour <em>vous.</em></div>
+    <div class="feat-sub">Développé à partir de données sénégalaises réelles — diplômes locaux reconnus, critères BTP adaptés, profils hybrides compris.</div>
+    <a href="/upload" class="feat-cta">Essayer maintenant →</a>
+  </div>
+  <div class="feat-cards reveal">
+    <div class="fc">
+      <div class="fc-icon">🎯</div>
+      <div class="fc-text">
+        <div class="fc-title">Critères obligatoires par poste</div>
+        <div class="fc-desc">Permis B exigé pour BTP/Logistique. Niveau minimum configurable. Pénalité automatique de 50% si critère obligatoire absent.</div>
+      </div>
+    </div>
+    <div class="fc">
+      <div class="fc-icon">⚡</div>
+      <div class="fc-text">
+        <div class="fc-title">Scoring SVM en temps réel</div>
+        <div class="fc-desc">Modèle entraîné sur 200 CV réels EFT Diobass. Probabilité 0–100% de sélection, classement automatique du meilleur au moins adapté.</div>
+      </div>
+    </div>
+    <div class="fc">
+      <div class="fc-icon">🔍</div>
+      <div class="fc-text">
+        <div class="fc-title">Vérification humaine intégrée</div>
+        <div class="fc-desc">Score de confiance par extraction. Le RH valide avant le scoring. Aucune décision IA sans contrôle humain préalable.</div>
+      </div>
+    </div>
+    <div class="fc">
+      <div class="fc-icon">⬇️</div>
+      <div class="fc-text">
+        <div class="fc-title">Téléchargement direct des CV</div>
+        <div class="fc-desc">Depuis les résultats, un clic télécharge le PDF original du candidat pour le contacter immédiatement pour un entretien.</div>
+      </div>
+    </div>
+    <div class="fc">
+      <div class="fc-icon">🇸🇳</div>
+      <div class="fc-text">
+        <div class="fc-title">Diplômes locaux reconnus</div>
+        <div class="fc-desc">MIAGE → Gestion, BTS, BFEM, CAP, diplômes UGB et UCAD. La détection comprend parfaitement le système éducatif sénégalais.</div>
+      </div>
+    </div>
+    <div class="fc">
+      <div class="fc-icon">📊</div>
+      <div class="fc-text">
+        <div class="fc-title">Top 10 avec alertes visuelles</div>
+        <div class="fc-desc">Badges ✅ Entretien / ⚠️ Réserve / ❌ Non retenu basés sur le score SVM réel. Alertes détaillées pour chaque critère manquant.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA FINALE -->
+<section class="final-cta reveal">
+  <div class="cta-inner">
+    <div class="cta-eyebrow">Prêt à commencer</div>
+    <div class="cta-title">
+      Trouvez<br>
+      <em>les talents</em><br>
+      qu'il vous faut.
+    </div>
+    <p class="cta-sub">Uploadez vos CV, choisissez votre poste, obtenez votre Top 10 en quelques secondes.</p>
+    <a href="/upload" class="cta-big-btn">
+      <span>Accéder au module RH</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    </a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="f-logo">
+    Espace <span>Diobass</span> — Une Famille, Un Toit
+    <small>PLATEFORME RH INTERNE CONFIDENTIELLE</small>
+  </div>
+  <div class="f-center">
+    <div class="f-copy">© 2026 EFT DIOBASS · TOUS DROITS RÉSERVÉS</div>
+  </div>
+  <div class="f-right">
+    <span>SVM · PYTHON · FLASK</span><br>
+    Développé par Djily GUEYE
+  </div>
+</footer>
+
+<script>
+/* ── CURSOR ── */
+const cur = document.getElementById('cur');
+const dot = document.getElementById('cdot');
+let mx=0,my=0,cx=0,cy=0;
+document.addEventListener('mousemove', e=>{
+  mx=e.clientX; my=e.clientY;
+  dot.style.left=mx-2+'px'; dot.style.top=my-2+'px';
+});
+(function loop(){
+  cx+=(mx-cx-8)*.12; cy+=(my-cy-8)*.12;
+  cur.style.left=cx+'px'; cur.style.top=cy+'px';
+  requestAnimationFrame(loop);
+})();
+
+/* ── CLOCK ── */
+function tick(){
+  const n=new Date();
+  document.getElementById('clock').textContent=
+    n.toLocaleTimeString('fr-FR',{hour12:false});
+}
+tick(); setInterval(tick,1000);
+
+/* ── CANVAS AURORA ── */
+const cv=document.getElementById('bg');
+const c=cv.getContext('2d');
+let W,H;
+function rsz(){W=cv.width=window.innerWidth;H=cv.height=window.innerHeight}
+rsz(); window.addEventListener('resize',rsz);
+
+const orbs=[
+  {x:.15,y:.3,r:.25,color:'184,17,26',speed:.0003,phase:0},
+  {x:.8,y:.7,r:.3,color:'201,151,26',speed:.0004,phase:2},
+  {x:.5,y:.5,r:.2,color:'232,66,10',speed:.0005,phase:4},
+  {x:.9,y:.15,r:.18,color:'184,17,26',speed:.0003,phase:1},
+];
+let t=0;
+function drawBg(){
+  c.clearRect(0,0,W,H);
+  orbs.forEach(o=>{
+    const px=(o.x+Math.sin(t*o.speed+o.phase)*.08)*W;
+    const py=(o.y+Math.cos(t*o.speed*1.3+o.phase)*.06)*H;
+    const r=o.r*Math.min(W,H);
+    const g=c.createRadialGradient(px,py,0,px,py,r);
+    g.addColorStop(0,`rgba(${o.color},.14)`);
+    g.addColorStop(1,`rgba(${o.color},0)`);
+    c.fillStyle=g; c.beginPath();
+    c.arc(px,py,r,0,Math.PI*2); c.fill();
+  });
+  t++;
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+
+/* ── HEADER SCROLL ── */
+window.addEventListener('scroll',()=>{
+  document.getElementById('hdr').classList.toggle('stuck',scrollY>80);
+});
+
+/* ── SCORE ROWS STAGGER ── */
+['r1','r2','r3','r4','r5'].forEach((id,i)=>{
+  setTimeout(()=>{
+    const el=document.getElementById(id);
+    if(el)el.classList.add('show');
+  }, 800+i*200);
+});
+
+/* ── SCROLL REVEAL ── */
+const obs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible')});
+},{threshold:.08});
+document.querySelectorAll('.reveal,.reveal-left').forEach(el=>obs.observe(el));
+
+/* ── COUNTER ── */
+const cObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(!e.isIntersecting)return;
+    e.target.querySelectorAll('[data-target]').forEach(el=>{
+      const tgt=+el.dataset.target;
+      const sup=el.querySelector('sup')?.outerHTML||'';
+      let v=0; const step=tgt/60;
+      const ti=setInterval(()=>{
+        v=Math.min(v+step,tgt);
+        el.innerHTML=Math.floor(v)+sup;
+        if(v>=tgt)clearInterval(ti);
+      },22);
+    });
+    cObs.unobserve(e.target);
+  });
+},{threshold:.3});
+document.querySelectorAll('.numbers-section').forEach(el=>cObs.observe(el));
+</script>
+</body>
+</html>
