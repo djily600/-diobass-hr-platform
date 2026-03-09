@@ -784,3 +784,92 @@ document.getElementById('mainForm').addEventListener('submit',()=>{
 </script>
 </body>
 </html>
+<!-- RESPONSIVE PATCH — mobile -->
+<style>
+@media (max-width: 768px) {
+  /* Topbar */
+  .topbar { padding: 0 16px; font-size: 8px; }
+  .topbar-right { display: none; }
+
+  /* Header */
+  header { padding: 0 16px; height: 60px; top: 26px; }
+  .hdr-nav { display: none; }
+  .logo-main { font-size: 13px; }
+
+  /* Ticker */
+  .ticker { top: 86px !important; }
+
+  /* Page layout — une colonne */
+  .page {
+    grid-template-columns: 1fr !important;
+    padding-top: 120px !important;
+  }
+
+  /* Page header — une colonne */
+  .page-header {
+    grid-template-columns: 1fr !important;
+    padding: 24px 20px 20px !important;
+    gap: 20px !important;
+  }
+  .page-header::after { display: none; }
+  .ph-title { font-size: clamp(36px, 10vw, 56px) !important; }
+  .ph-right { padding-left: 0 !important; }
+  .ph-metrics { gap: 12px; flex-wrap: wrap; }
+  .pm-item { min-width: 80px; }
+
+  /* Steps bar */
+  .steps-bar { flex-wrap: wrap; gap: 8px; }
+  .sb-connector { width: 20px; }
+
+  /* Form zone */
+  .form-zone { padding: 20px 16px 40px !important; }
+
+  /* Select grid */
+  .select-grid { grid-template-columns: 1fr !important; }
+
+  /* Right panel — masqué sur mobile ou affiché en dessous */
+  .right-panel {
+    border-left: none !important;
+    border-top: 1px solid rgba(245,240,232,.06);
+    padding: 24px 16px !important;
+    display: none !important;
+  }
+
+  /* Submit zone */
+  .submit-zone {
+    grid-template-columns: 1fr !important;
+    padding: 0 16px 40px !important;
+    gap: 16px !important;
+  }
+  .submit-right { padding-left: 0 !important; border-left: none !important; border-top: 1px solid rgba(245,240,232,.07); padding-top: 16px !important; }
+
+  /* Cards */
+  .card-inner { padding: 20px 18px !important; }
+
+  /* Upload zone */
+  .upload-zone { padding: 32px 16px !important; }
+  .upload-pulse { width: 60px; height: 60px; font-size: 24px; }
+  .upload-main { font-size: 18px !important; }
+
+  /* Footer */
+  footer {
+    grid-template-columns: 1fr !important;
+    padding: 20px 16px !important;
+    gap: 12px !important;
+    text-align: center;
+  }
+  .f-right { text-align: center !important; }
+
+  /* Cursor — masqué sur mobile */
+  .cursor, .cursor-dot { display: none !important; }
+  body { cursor: auto !important; }
+
+  /* Stat box */
+  .stat-box { grid-template-columns: 1fr 1fr !important; }
+}
+
+@media (max-width: 480px) {
+  .ph-title { font-size: 32px !important; }
+  .btn-submit { font-size: 12px !important; padding: 16px 20px !important; }
+}
+</style>

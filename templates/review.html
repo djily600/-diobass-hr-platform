@@ -389,3 +389,51 @@ document.querySelector('form').addEventListener('submit',()=>{
 </script>
 </body>
 </html>
+<style>
+@media (max-width: 768px) {
+  .topbar { padding: 0 16px; }
+  .topbar-right { display: none; }
+  header { padding: 0 16px; height: 60px; }
+  .hdr-nav { display: none; }
+
+  .page { padding-top: 120px !important; }
+
+  .page-header {
+    grid-template-columns: 1fr !important;
+    padding: 24px 16px 20px !important;
+    gap: 16px !important;
+  }
+  .page-header::after { display: none; }
+  .ph-title { font-size: clamp(32px, 9vw, 52px) !important; }
+
+  .stats-row { grid-template-columns: 1fr 1fr !important; }
+
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { min-width: 600px; }
+
+  .submit-zone {
+    grid-template-columns: 1fr !important;
+    padding: 16px !important;
+    gap: 12px !important;
+  }
+
+  footer {
+    grid-template-columns: 1fr !important;
+    padding: 20px 16px !important;
+    gap: 12px !important;
+    text-align: center;
+  }
+  .f-right { text-align: center !important; }
+
+  .cursor, .cursor-dot { display: none !important; }
+  body { cursor: auto !important; }
+
+  .content-zone { padding: 20px 16px !important; }
+  .section-label { padding: 0 16px !important; }
+}
+
+@media (max-width: 480px) {
+  .ph-title { font-size: 28px !important; }
+  .stats-row { grid-template-columns: 1fr 1fr !important; font-size: 12px; }
+}
+</style>

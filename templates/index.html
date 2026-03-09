@@ -1287,3 +1287,39 @@ document.querySelectorAll('.numbers-section').forEach(el=>cObs.observe(el));
 </script>
 </body>
 </html>
+<style>
+@media (max-width: 768px) {
+  .topbar { padding: 0 16px; }
+  .topbar-right { display: none; }
+  header { padding: 0 16px; height: 60px; }
+  .hdr-nav { display: none; }
+
+  /* Hero split → colonne */
+  .hero, .hero-inner, [style*="grid-template-columns:58%"] {
+    grid-template-columns: 1fr !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  /* Toutes les grids 2+ colonnes → 1 colonne */
+  [class*="zone"], [class*="grid"], [class*="row"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Tableaux scrollables */
+  .table-wrap, table { overflow-x: auto; min-width: 500px; }
+
+  /* Padding réduit */
+  .page, section, .content { padding-left: 16px !important; padding-right: 16px !important; }
+
+  footer {
+    grid-template-columns: 1fr !important;
+    padding: 20px 16px !important;
+    gap: 12px !important;
+    text-align: center;
+  }
+
+  .cursor, .cursor-dot { display: none !important; }
+  body { cursor: auto !important; }
+}
+</style>
